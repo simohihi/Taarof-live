@@ -1,0 +1,12 @@
+{
+  "name": "تعارف لايف - Taarof Live",
+  "short_name": "Taarof Live",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f0f2f5",
+  "theme_color": "#008069",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": []
+}

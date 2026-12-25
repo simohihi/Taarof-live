@@ -16,18 +16,23 @@
       --muted: #667781;
       --border: #e2e8f0;
       --me-msg: #d9fdd3;
+      --fb: #1877f2;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); }
     .app { max-width: 960px; margin: 0 auto; min-height: 100vh; background: var(--card); display: flex; flex-direction: column; }
     header { background: var(--primary); color: #fff; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 10; }
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .btn { border: none; border-radius: 8px; padding: 10px 14px; cursor: pointer; font-weight: 600; font-size: 14px; }
+    .btn { border: none; border-radius: 8px; padding: 10px 14px; cursor: pointer; font-weight: 600; font-size: 14px; width: auto; }
+    .btn-block { width: 100%; margin-bottom: 8px; }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-primary:hover { background: var(--primary-dark); }
+    .btn-fb { background: var(--fb); color: #fff; }
     .btn-light { background: rgba(255, 255, 255, 0.2); color: #fff; }
     .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
     .panel { padding: 18px; }
+    .auth-wrap { max-width: 420px; margin: 16px auto; }
+    .divider { border-top: 1px solid var(--border); margin: 14px 0; }
     h2, h3 { margin: 0 0 12px; }
     input, textarea, select { width: 100%; padding: 11px 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 10px; font-size: 14px; background: #fff; }
     textarea { min-height: 80px; resize: vertical; }
@@ -36,6 +41,7 @@
     .avatar { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary); background: #e2e8f0; flex-shrink: 0; }
     .muted { color: var(--muted); font-size: 13px; }
     .error { color: #b91c1c; font-size: 13px; min-height: 18px; }
+    .ok { color: #065f46; font-size: 13px; min-height: 18px; }
     .chat-box { height: 340px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: #efeae2; display: flex; flex-direction: column; gap: 8px; }
     .msg { max-width: 78%; padding: 9px 12px; border-radius: 10px; background: #fff; align-self: flex-start; box-shadow: 0 1px 1px rgba(0,0,0,.06); word-break: break-word; }
     .msg.me { background: var(--me-msg); align-self: flex-end; }
@@ -56,30 +62,55 @@
     </header>
 
     <section id="authScreen" class="panel">
-      <h2>دخول / حساب جديد</h2>
-      <input id="email" type="email" autocomplete="email" placeholder="البريد الإلكتروني" />
-      <input id="password" type="password" autocomplete="current-password" placeholder="كلمة المرور (6 أحرف فأكثر)" />
-      <div class="row">
-        <button class="btn btn-primary" type="button" onclick="signIn()">دخول</button>
-        <button class="btn btn-outline" type="button" onclick="showScreen('signupScreen')">إنشاء حساب</button>
+      <div class="auth-wrap">
+        <h2>تسجيل الدخول / حساب جديد</h2>
+
+        <button class="btn btn-outline btn-block" type="button" onclick="loginOAuth('google')">
+          المتابعة بحساب Google (Gmail)
+        </button>
+        <button class="btn btn-fb btn-block" type="button" onclick="loginOAuth('facebook')">
+          المتابعة بحساب فيسبوك
+        </button>
+
+        <div class="divider"></div>
+
+        <label class="muted">الدخول برقم الهاتف (OTP)</label>
+        <input id="phoneInput" type="tel" autocomplete="tel" placeholder="+2126XXXXXXXX" />
+        <button class="btn btn-primary btn-block" type="button" onclick="sendPhoneOtp()">إرسال رمز التحقق</button>
+        <div id="otpArea" class="hidden">
+          <input id="otpInput" type="text" inputmode="numeric" placeholder="أدخل رمز التحقق OTP" />
+          <button class="btn btn-primary btn-block" type="button" onclick="confirmPhoneOtp()">تأكيد الدخول</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <label class="muted">أو بالبريد الإلكتروني وكلمة المرور</label>
+        <input id="email" type="email" autocomplete="email" placeholder="البريد الإلكتروني" />
+        <input id="password" type="password" autocomplete="current-password" placeholder="كلمة المرور (6 أحرف فأكثر)" />
+        <div class="row">
+          <button class="btn btn-primary" type="button" onclick="signIn()">دخول</button>
+          <button class="btn btn-outline" type="button" onclick="showScreen('signupScreen')">إنشاء حساب</button>
+        </div>
+        <p id="authMsg" class="error"></p>
       </div>
-      <p id="authMsg" class="error"></p>
     </section>
 
     <section id="signupScreen" class="panel hidden">
-      <h3>إكمال معلومات الحساب</h3>
-      <input id="firstName" placeholder="الاسم" />
-      <input id="lastName" placeholder="النسب" />
-      <input id="age" type="number" min="18" max="99" placeholder="السن" />
-      <input id="city" placeholder="المدينة (مثال: جرسيف، مراكش، باريس)" />
-      <textarea id="bio" placeholder="نبذة مختصرة عنك"></textarea>
-      <label class="muted">الصورة الشخصية (اختياري)</label>
-      <input id="avatarFile" type="file" accept="image/*" />
-      <div class="row">
-        <button class="btn btn-primary" type="button" onclick="registerAndSaveProfile()">حفظ الحساب</button>
-        <button class="btn btn-outline" type="button" onclick="showScreen('authScreen', false)">إلغاء</button>
+      <div class="auth-wrap">
+        <h3>إكمال معلومات الحساب</h3>
+        <input id="firstName" placeholder="الاسم" />
+        <input id="lastName" placeholder="النسب" />
+        <input id="age" type="number" min="18" max="99" placeholder="السن" />
+        <input id="city" placeholder="المدينة (مثال: جرسيف، مراكش، باريس)" />
+        <textarea id="bio" placeholder="نبذة مختصرة عنك"></textarea>
+        <label class="muted">الصورة الشخصية (اختياري)</label>
+        <input id="avatarFile" type="file" accept="image/*" />
+        <div class="row">
+          <button class="btn btn-primary" type="button" onclick="registerAndSaveProfile()">حفظ الحساب</button>
+          <button class="btn btn-outline" type="button" onclick="showScreen('authScreen', false)">إلغاء</button>
+        </div>
+        <p id="signupMsg" class="error"></p>
       </div>
-      <p id="signupMsg" class="error"></p>
     </section>
 
     <section id="mainScreen" class="panel hidden">
@@ -106,7 +137,11 @@
 
     const SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co";
     const SUPABASE_ANON_KEY = "YOUR_ANON_KEY";
+    const APP_REDIRECT = "https://simohihi.github.io/Taarof-live/";
+
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    window.sb = supabase;
+    window.supabaseClient = supabase;
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
@@ -116,6 +151,12 @@
     let activePeer = null;
     let channel = null;
     const historyStack = [];
+
+    function setAuthMsg(msg, isOk = false) {
+      const el = document.getElementById("authMsg");
+      el.className = isOk ? "ok" : "error";
+      el.textContent = msg || "";
+    }
 
     function defaultAvatar(name = "U") {
       const letter = encodeURIComponent((name || "U").trim().charAt(0).toUpperCase());
@@ -145,13 +186,45 @@
       if (prev) showScreen(prev, false);
     };
 
+    window.loginOAuth = async (provider) => {
+      setAuthMsg("");
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: APP_REDIRECT }
+      });
+      if (error) setAuthMsg(error.message);
+    };
+
+    window.sendPhoneOtp = async () => {
+      setAuthMsg("");
+      const phone = document.getElementById("phoneInput").value.trim();
+      if (!phone) return setAuthMsg("أدخل رقم الهاتف مع الرمز الدولي مثل +212...");
+      const { error } = await supabase.auth.signInWithOtp({ phone });
+      if (error) return setAuthMsg(error.message);
+      document.getElementById("otpArea").classList.remove("hidden");
+      setAuthMsg("تم إرسال رمز التحقق إلى هاتفك.", true);
+    };
+
+    window.confirmPhoneOtp = async () => {
+      setAuthMsg("");
+      const phone = document.getElementById("phoneInput").value.trim();
+      const token = document.getElementById("otpInput").value.trim();
+      if (!phone || !token) return setAuthMsg("أدخل رقم الهاتف ورمز التحقق.");
+      const { data, error } = await supabase.auth.verifyOtp({ phone, token, type: "sms" });
+      if (error) return setAuthMsg(error.message);
+      if (data?.session?.user) {
+        currentUser = data.session.user;
+        await afterLogin();
+      }
+    };
+
     window.signIn = async () => {
-      document.getElementById("authMsg").textContent = "";
+      setAuthMsg("");
       const email = document.getElementById("email").value.trim();
       const password = document.getElementById("password").value;
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) {
-        document.getElementById("authMsg").textContent = error.message;
+        setAuthMsg(error.message);
         return;
       }
       currentUser = data.user;
@@ -214,9 +287,30 @@
       await afterLogin();
     };
 
+    async function ensureOAuthProfile() {
+      if (!currentUser) return;
+      const meta = currentUser.user_metadata || {};
+      const fullName = (meta.full_name || meta.name || "").trim();
+      const parts = fullName ? fullName.split(/\s+/) : [];
+      const first_name = meta.given_name || parts[0] || (currentUser.email ? currentUser.email.split("@")[0] : "مستخدم");
+      const last_name = meta.family_name || parts.slice(1).join(" ") || "";
+      const avatar_url = meta.avatar_url || meta.picture || defaultAvatar(first_name);
+
+      await supabase.from("profiles").upsert(
+        {
+          id: currentUser.id,
+          first_name,
+          last_name,
+          avatar_url
+        },
+        { onConflict: "id", ignoreDuplicates: true }
+      );
+    }
+
     async function afterLogin() {
+      await ensureOAuthProfile();
       document.getElementById("userBadge").classList.remove("hidden");
-      document.getElementById("userName").textContent = currentUser.email;
+      document.getElementById("userName").textContent = currentUser.email || currentUser.phone || "حسابي";
       historyStack.length = 0;
       showScreen("mainScreen", false);
       await loadProfiles();
@@ -260,6 +354,7 @@
         img.className = "avatar";
         img.src = p.avatar_url || defaultAvatar(p.first_name);
         img.alt = p.first_name || "";
+        img.onerror = () => { img.src = defaultAvatar(p.first_name); };
 
         const top = document.createElement("div");
         top.className = "row";
@@ -342,6 +437,13 @@
         })
         .subscribe();
     }
+
+    supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (session?.user && (!currentUser || currentUser.id !== session.user.id)) {
+        currentUser = session.user;
+        await afterLogin();
+      }
+    });
 
     const { data: sessionData } = await supabase.auth.getSession();
     if (sessionData?.session?.user) {

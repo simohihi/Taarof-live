@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تعارف لايف - Taarof Live</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#008069" />
+  <style>
+    :root {
+      --primary: #008069;
+      --primary-dark: #006653;
+      --bg: #f0f2f5;
+      --card: #ffffff;
+      --text: #111b21;
+      --muted: #667781;
+      --border: #e2e8f0;
+      --me-msg: #d9fdd3;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .app { max-width: 960px; margin: 0 auto; min-height: 100vh; background: var(--card); display: flex; flex-direction: column; }
+    header { background: var(--primary); color: #fff; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 10; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .btn { border: none; border-radius: 8px; padding: 10px 14px; cursor: pointer; font-weight: 600; font-size: 14px; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-light { background: rgba(255, 255, 255, 0.2); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .panel { padding: 18px; }
+    h2, h3 { margin: 0 0 12px; }
+    input, textarea, select { width: 100%; padding: 11px 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 10px; font-size: 14px; background: #fff; }
+    textarea { min-height: 80px; resize: vertical; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+    .card { border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
+    .avatar { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary); background: #e2e8f0; flex-shrink: 0; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .error { color: #b91c1c; font-size: 13px; min-height: 18px; }
+    .chat-box { height: 340px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: #efeae2; display: flex; flex-direction: column; gap: 8px; }
+    .msg { max-width: 78%; padding: 9px 12px; border-radius: 10px; background: #fff; align-self: flex-start; box-shadow: 0 1px 1px rgba(0,0,0,.06); word-break: break-word; }
+    .msg.me { background: var(--me-msg); align-self: flex-end; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="row">
+        <button id="backBtn" class="btn btn-light hidden" type="button" onclick="goBack()">← رجوع</button>
+        <strong>تعارف لايف</strong>
+      </div>
+      <div id="userBadge" class="row hidden">
+        <span id="userName" class="muted" style="color:#fff;"></span>
+        <button class="btn btn-light" type="button" onclick="logout()">خروج</button>
+      </div>
+    </header>
+
+    <section id="authScreen" class="panel">
+      <h2>دخول / حساب جديد</h2>
+      <input id="email" type="email" autocomplete="email" placeholder="البريد الإلكتروني" />
+      <input id="password" type="password" autocomplete="current-password" placeholder="كلمة المرور (6 أحرف فأكثر)" />
+      <div class="row">
+        <button class="btn btn-primary" type="button" onclick="signIn()">دخول</button>
+        <button class="btn btn-outline" type="button" onclick="showScreen('signupScreen')">إنشاء حساب</button>
+      </div>
+      <p id="authMsg" class="error"></p>
+    </section>
+
+    <section id="signupScreen" class="panel hidden">
+      <h3>إكمال معلومات الحساب</h3>
+      <input id="firstName" placeholder="الاسم" />
+      <input id="lastName" placeholder="النسب" />
+      <input id="age" type="number" min="18" max="99" placeholder="السن" />
+      <input id="city" placeholder="المدينة (مثال: جرسيف، مراكش، باريس)" />
+      <textarea id="bio" placeholder="نبذة مختصرة عنك"></textarea>
+      <label class="muted">الصورة الشخصية (اختياري)</label>
+      <input id="avatarFile" type="file" accept="image/*" />
+      <div class="row">
+        <button class="btn btn-primary" type="button" onclick="registerAndSaveProfile()">حفظ الحساب</button>
+        <button class="btn btn-outline" type="button" onclick="showScreen('authScreen', false)">إلغاء</button>
+      </div>
+      <p id="signupMsg" class="error"></p>
+    </section>
+
+    <section id="mainScreen" class="panel hidden">
+      <div class="row" style="margin-bottom:14px;">
+        <input id="citySearch" placeholder="بحث حسب المدينة..." style="margin:0; flex:1;" onkeydown="if(event.key==='Enter')loadProfiles()" />
+        <button class="btn btn-primary" type="button" onclick="loadProfiles()">بحث</button>
+        <button class="btn btn-outline" type="button" onclick="document.getElementById('citySearch').value='';loadProfiles()">الكل</button>
+      </div>
+      <div id="profilesGrid" class="grid"></div>
+
+      <div id="chatSection" class="hidden" style="margin-top:22px;">
+        <h3 id="chatWithTitle">المحادثة</h3>
+        <div id="chatBox" class="chat-box"></div>
+        <div class="row" style="margin-top:8px;">
+          <input id="msgInput" placeholder="اكتب رسالة..." style="margin:0; flex:1;" onkeydown="if(event.key==='Enter')sendChatMessage()" />
+          <button class="btn btn-primary" type="button" onclick="sendChatMessage()">إرسال</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
+
+    const SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co";
+    const SUPABASE_ANON_KEY = "YOUR_ANON_KEY";
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    let currentUser = null;
+    let activePeer = null;
+    let channel = null;
+    const historyStack = [];
+
+    function defaultAvatar(name = "U") {
+      const letter = encodeURIComponent((name || "U").trim().charAt(0).toUpperCase());
+      return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><rect width='100%25' height='100%25' fill='%23008069'/><text x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-size='48' font-family='sans-serif'>${letter}</text></svg>`;
+    }
+
+    window.showScreen = (id, push = true) => {
+      const cur = ["authScreen", "signupScreen", "mainScreen"].find(
+        (s) => !document.getElementById(s).classList.contains("hidden")
+      );
+      if (push && cur && cur !== id) historyStack.push(cur);
+      ["authScreen", "signupScreen", "mainScreen"].forEach((s) =>
+        document.getElementById(s).classList.add("hidden")
+      );
+      document.getElementById(id).classList.remove("hidden");
+      document.getElementById("backBtn").classList.toggle("hidden", historyStack.length === 0);
+    };
+
+    window.goBack = () => {
+      const chat = document.getElementById("chatSection");
+      if (!chat.classList.contains("hidden")) {
+        chat.classList.add("hidden");
+        activePeer = null;
+        return;
+      }
+      const prev = historyStack.pop();
+      if (prev) showScreen(prev, false);
+    };
+
+    window.signIn = async () => {
+      document.getElementById("authMsg").textContent = "";
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        document.getElementById("authMsg").textContent = error.message;
+        return;
+      }
+      currentUser = data.user;
+      await afterLogin();
+    };
+
+    window.registerAndSaveProfile = async () => {
+      const msgEl = document.getElementById("signupMsg");
+      msgEl.textContent = "";
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const first_name = document.getElementById("firstName").value.trim();
+      const last_name = document.getElementById("lastName").value.trim();
+      const age = Number(document.getElementById("age").value) || null;
+      const city = document.getElementById("city").value.trim();
+      const bio = document.getElementById("bio").value.trim();
+      const file = document.getElementById("avatarFile").files[0];
+
+      if (!email || !password || !first_name || !city) {
+        msgEl.textContent = "المرجو إدخال البريد، كلمة المرور، الاسم، والمدينة.";
+        return;
+      }
+
+      const { data, error } = await supabase.auth.signUp({ email, password });
+      if (error) {
+        msgEl.textContent = error.message;
+        return;
+      }
+
+      currentUser = data.user;
+      if (!currentUser) {
+        msgEl.textContent = "تم إرسال رابط التفعيل إلى بريدك؛ فعّله ثم سجل الدخول.";
+        return;
+      }
+
+      let avatar_url = defaultAvatar(first_name);
+      if (file) {
+        const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const path = `${currentUser.id}/${Date.now()}-${cleanName}`;
+        const up = await supabase.storage.from("avatars").upload(path, file, { upsert: true });
+        if (!up.error) {
+          avatar_url = supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+        }
+      }
+
+      const { error: pErr } = await supabase.from("profiles").upsert({
+        id: currentUser.id,
+        first_name,
+        last_name,
+        age,
+        city,
+        bio,
+        avatar_url
+      });
+      if (pErr) {
+        msgEl.textContent = pErr.message;
+        return;
+      }
+
+      await afterLogin();
+    };
+
+    async function afterLogin() {
+      document.getElementById("userBadge").classList.remove("hidden");
+      document.getElementById("userName").textContent = currentUser.email;
+      historyStack.length = 0;
+      showScreen("mainScreen", false);
+      await loadProfiles();
+      subscribeRealtime();
+    }
+
+    window.logout = async () => {
+      if (channel) {
+        await supabase.removeChannel(channel);
+        channel = null;
+      }
+      await supabase.auth.signOut();
+      currentUser = null;
+      activePeer = null;
+      historyStack.length = 0;
+      document.getElementById("chatSection").classList.add("hidden");
+      document.getElementById("userBadge").classList.add("hidden");
+      showScreen("authScreen", false);
+    };
+
+    window.loadProfiles = async () => {
+      const city = document.getElementById("citySearch").value.trim();
+      let q = supabase.from("profiles").select("*");
+      if (city) q = q.ilike("city", `%${city}%`);
+      const { data, error } = await q;
+      const grid = document.getElementById("profilesGrid");
+      grid.innerHTML = "";
+      if (error) {
+        grid.innerHTML = `<p class="error">${error.message}</p>`;
+        return;
+      }
+      const list = (data || []).filter((p) => p.id !== currentUser?.id);
+      if (!list.length) {
+        grid.innerHTML = `<p class="muted">لا توجد ملفات مطابقة.</p>`;
+        return;
+      }
+      list.forEach((p) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        const img = document.createElement("img");
+        img.className = "avatar";
+        img.src = p.avatar_url || defaultAvatar(p.first_name);
+        img.alt = p.first_name || "";
+
+        const top = document.createElement("div");
+        top.className = "row";
+        const info = document.createElement("div");
+        const strong = document.createElement("strong");
+        strong.textContent = `${p.first_name || ""} ${p.last_name || ""}`.trim();
+        const meta = document.createElement("div");
+        meta.className = "muted";
+        meta.textContent = `${p.age ? p.age + " سنة • " : ""}${p.city || ""}`;
+        info.append(strong, meta);
+        top.append(img, info);
+
+        const bio = document.createElement("p");
+        bio.className = "muted";
+        bio.style.margin = "0";
+        bio.textContent = p.bio || "";
+
+        const btn = document.createElement("button");
+        btn.className = "btn btn-primary";
+        btn.type = "button";
+        btn.textContent = "محادثة";
+        btn.onclick = () => openChat(p.id, `${p.first_name || ""} ${p.last_name || ""}`.trim());
+
+        card.append(top, bio, btn);
+        grid.appendChild(card);
+      });
+    };
+
+    window.openChat = async (peerId, peerName) => {
+      activePeer = { id: peerId, name: peerName };
+      document.getElementById("chatWithTitle").textContent = `محادثة مع ${peerName}`;
+      document.getElementById("chatSection").classList.remove("hidden");
+      document.getElementById("backBtn").classList.remove("hidden");
+
+      const { data } = await supabase
+        .from("messages")
+        .select("*")
+        .or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${peerId}),and(sender_id.eq.${peerId},receiver_id.eq.${currentUser.id})`)
+        .order("created_at", { ascending: true });
+
+      const box = document.getElementById("chatBox");
+      box.innerHTML = "";
+      (data || []).forEach(renderMessage);
+      box.scrollTop = box.scrollHeight;
+    };
+
+    function renderMessage(m) {
+      if (!activePeer || !currentUser) return;
+      const isPair =
+        (m.sender_id === currentUser.id && m.receiver_id === activePeer.id) ||
+        (m.sender_id === activePeer.id && m.receiver_id === currentUser.id);
+      if (!isPair) return;
+
+      const box = document.getElementById("chatBox");
+      const div = document.createElement("div");
+      div.className = `msg ${m.sender_id === currentUser.id ? "me" : ""}`;
+      div.textContent = m.content;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    window.sendChatMessage = async () => {
+      const input = document.getElementById("msgInput");
+      const content = input.value.trim();
+      if (!content || !activePeer || !currentUser) return;
+      input.value = "";
+      await supabase.from("messages").insert({
+        sender_id: currentUser.id,
+        receiver_id: activePeer.id,
+        content
+      });
+    };
+
+    function subscribeRealtime() {
+      if (channel) supabase.removeChannel(channel);
+      channel = supabase
+        .channel("taarof-dm-feed")
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, (payload) => {
+          renderMessage(payload.new);
+        })
+        .subscribe();
+    }
+
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (sessionData?.session?.user) {
+      currentUser = sessionData.session.user;
+      await afterLogin();
+    } else {
+      showScreen("authScreen", false);
+    }
+  </script>
+</body>
+</html>
